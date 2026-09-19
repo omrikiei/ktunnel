@@ -191,6 +191,25 @@ ktunnel expose myapp 80:8000 --max-reconnect-attempts 10
 
 ktunnel exits 0 on Ctrl+C and 1 when it gives up.
 
+### Shell completion
+`ktunnel completion <bash|zsh|fish|powershell>` prints the completion script
+for your shell; `ktunnel completion zsh --help` shows where to put it.
+
+Completion knows about the cluster, not just the command names: `--context`
+completes from your kubeconfig, `--namespace` from the namespaces you can
+list, and the object name completes from the workloads that exist.
+
+```bash
+# zsh, for the current shell
+source <(ktunnel completion zsh)
+
+ktunnel inject statefulset <TAB>          # the statefulsets in the namespace
+ktunnel inject deployment -n other <TAB>  # ...in that one instead
+```
+
+A cluster that is unreachable, or credentials that may not list namespaces,
+complete to nothing rather than printing an error over your command line.
+
 ### Resource Cleanup
 ktunnel now automatically tracks and cleans up resources (deployments and services) when the process exits. This ensures no orphaned resources are left in your cluster, even after unexpected shutdowns.
 
@@ -202,15 +221,27 @@ ktunnel expose myapp 80:8000 -v
 ```
 
 ### Security
-The tunnel is **not authenticated**. Anything in the cluster that can reach a
-tunnelled port reaches whatever is listening behind it on your machine, and
-`--tls` is not available for `expose` or `inject` yet. That is the trade for a
-tool that installs no operator and needs no cluster-wide permissions, and it
-makes ktunnel a development-cluster tool.
+Since **v2.4** the tunnel is authenticated, with no flags to remember. Every
+run mints a bearer token, and `expose` also mints a throwaway CA and server
+certificate, ships them to the tunnel server as a Secret, and keeps its own
+half in memory — so `expose` is encrypted by default. `--tls` is accepted and
+does nothing now that it asks for what already happens; `--insecure` turns both
+encryption and authentication off. `inject` is token-only by design: it patches
+a workload ktunnel does not own, so eject stays one container in, one container
+out, and the sidecar's listeners are pod-local anyway. A `--image` pinned to a
+pre-v2.4 server serves plaintext — ktunnel logs the cause and the flag once and
+continues unencrypted — and a namespace that forbids `secrets: create` keeps
+the token and drops TLS, saying so before it starts.
+
+What that does not buy: **anyone who can reach a tunnelled port still reaches
+whatever is listening behind it on your machine.** The token guards the tunnel,
+not the ports the tunnel opens. That is the trade for a tool that installs no
+operator and needs no cluster-wide permissions, and it makes ktunnel a
+development-cluster tool.
 
 [docs/security.md](./docs/security.md) has the whole picture: what is reachable
 from where, what is encrypted, what authenticates what, the Kubernetes
-permissions ktunnel uses, and how to narrow the exposure in the meantime.
+permissions ktunnel uses, and how to narrow the exposure.
 
 ### Star History
 

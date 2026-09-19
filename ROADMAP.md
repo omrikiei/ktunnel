@@ -214,7 +214,11 @@ regression. Confirmation needs a cluster whose default is the kernel's
 
 ## v2.6 — Beyond single-replica Deployments
 
-- [ ] `ktunnel inject statefulset` — **M** · #91
+- [x] `ktunnel inject statefulset` — **M** · #91
+      <br>Same injection into a pod template a different controller owns.
+      Local ports are assigned in ordinal order, so 28688 reaches `NAME-0`
+      across reconnects, and an `OnDelete` update strategy is reported
+      before anything is patched.
 - [ ] Windows behaviour regressed somewhere around 1.5 — needs a
       reproduction first — **M** · #121
 
@@ -224,7 +228,15 @@ regression. Confirmation needs a cluster whose default is the kernel's
 
 Not tied to a release; pick up whenever.
 
-- [ ] Shell completion — Cobra provides it almost free — **S** · #76
+- [x] Shell completion — Cobra provides it almost free — **S** · #76
+      <br>Cobra's half was indeed free. The half that was not: `--context`
+      completes from the kubeconfig, `--namespace` from the cluster, and
+      `inject deployment`/`inject statefulset` complete the object name
+      with that kind in the resolved namespace. Every cluster read is
+      bounded by three seconds and every failure completes to nothing —
+      a completion's stdout is the suggestion list and its stderr lands in
+      the middle of the user's command line, so it has nowhere to
+      complain.
 - [ ] `ktunnel status`: what is running in this namespace and what is
       tunnelled — **M**
 - [ ] Config file for repeated setups — **M**

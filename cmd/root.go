@@ -42,7 +42,18 @@ var logger = log.Logger{
 }
 
 func Execute() {
+	// After every init() in the package has run, so that it can name flags
+	// and subcommands the other files registered. An init() here could not:
+	// Go runs them in filename order, and completion.go sorts before
+	// expose.go and inject.go.
+	registerCompletions()
+
 	if genDoc := os.Getenv("GEN_DOC"); genDoc == "true" {
+		// Cobra adds `completion` on its way into Execute, which is after
+		// this; without the call the generated docs are the only place
+		// ktunnel's commands are listed and the one that prints the
+		// per-shell script is missing from it.
+		rootCmd.InitDefaultCompletionCmd()
 		err := doc.GenMarkdownTree(rootCmd, "./docs")
 		if err != nil {
 			log.Errorf("Failed generating docs: %v", err)

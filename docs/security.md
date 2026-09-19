@@ -15,8 +15,8 @@ whatever is listening behind it on your laptop.** The token guards the tunnel,
 not the ports the tunnel opens. Use ktunnel against development clusters you
 control; it is not built for shared, multi-tenant or production clusters.
 
-Two cases run with less than the full protection, and both say so before they
-start rather than after:
+Three cases run with less than the full protection, and each says so before it
+starts rather than after:
 
 - **`inject`** authenticates but does not encrypt. See below for why.
 - **`--reuse` tunnelling through a deployment that already exists** does
