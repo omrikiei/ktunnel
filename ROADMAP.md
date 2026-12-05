@@ -212,15 +212,83 @@ regression. Confirmation needs a cluster whose default is the kernel's
 
 ---
 
-## v2.6 — Beyond single-replica Deployments
+## v2.6 — Beyond single-replica Deployments · ship what's done
+
+**Why this is the whole release.** The StatefulSet work landed on
+2026-09-01 and shell completion on 2026-09-19, and neither has shipped:
+master's CI has been red since the StatefulSet commit, on two jobs. A
+feature on an unreleased branch behind a failing suite does nothing for
+anyone. Nothing new goes into v2.6 — it ships when the suite is green.
 
 - [x] `ktunnel inject statefulset` — **M** · #91
       <br>Same injection into a pod template a different controller owns.
       Local ports are assigned in ordinal order, so 28688 reaches `NAME-0`
       across reconnects, and an `OnDelete` update strategy is reported
       before anything is patched.
+- [x] Shell completion, including object names from the cluster — **S** ·
+      #76 (see Continuous)
+- [x] Integration (kind): `TestInjectStatefulSetTunnelsEveryOrdinal` and
+      `TestInjectStatefulSetEjectsCleanly` fail on master — **M**
+      <br>Two races, and the same commit passed on the next CI run. The
+      second was a real bug: `inject` and eject read the workload and wrote
+      it back with no retry, so the controller writing status in between
+      failed the run with a Conflict. That happens to anyone who runs
+      `kubectl apply` and then `ktunnel inject`, and to eject on any Ctrl+C
+      mid-rollout, where it left the sidecar behind. Both now re-read and
+      re-apply on a Conflict, bounded. The first was the test probing the
+      tunnelled port before the client had asked the sidecar to bind it.
+- [x] Windows: `TestRunServer_StopsWhenItsContextIsCancelled` fails — **S**
+      <br>The test, not the server: the "data after stop" was the close
+      report for the connection the test's own readiness check had made.
+- [ ] Merge the grpc 1.83.1 bump — **S** · #176
+- [ ] Tag v2.6.0; close #76 and #91 against it — **S**
+
+---
+
+## v2.6.1 — Releases that say what they are
+
+Small, and each one is the tool reporting something untrue about itself.
+
+- [ ] The container image reports the literal in `cmd/root.go`, not the
+      tag it was built from — every prerelease and every `edge` image
+      misreports its version, which is the one thing you check when
+      diagnosing a client/server mismatch. Stamp it through a `VERSION`
+      build arg, default `dev`, and correct RELEASING.md's claim that the
+      literal is only used by local builds — **S** · #174
+- [ ] Reject `--scheme udp` instead of tunnelling TCP under that name — the
+      validation in `pkg/client` is inverted (`ok != false`), so every
+      lowercase scheme is accepted and the proto's own names are refused.
+      See *Not planned* for why rejecting is the fix — **S**
+- [ ] `freePort` in the client tests races: it closes its listener before
+      returning the port, so a parallel test can claim it and the suite
+      fails with `address already in use` — **S**
+
+---
+
+## v2.7 — Windows
+
 - [ ] Windows behaviour regressed somewhere around 1.5 — needs a
       reproduction first — **M** · #121
+      <br>Not the Windows CI failure, which looked like one and is not: the
+      server stopped correctly, and the test read a message its own
+      readiness probe had caused. What CI on Windows does give #121 is a
+      place to put a reproduction once there is one. The reporter's
+      last word (2024) was hangs on "waiting for deployment" and Ctrl+C,
+      both fixed in v2.0.2 — the next step is asking whether v2.6 still
+      does it.
+
+---
+
+## v2.8 — See what is running
+
+ktunnel creates objects in someone's cluster and then holds a terminal.
+Once more than one is open, the only way to tell what is tunnelled where
+is `kubectl` and a good memory.
+
+- [ ] `ktunnel status`: what is running in this namespace and what is
+      tunnelled — **M**
+- [ ] Config file for repeated setups — **M**
+- [ ] Codespaces / remote-dev-container guidance — **S** · #81
 
 ---
 
@@ -237,17 +305,17 @@ Not tied to a release; pick up whenever.
       a completion's stdout is the suggestion list and its stderr lands in
       the middle of the user's command line, so it has nowhere to
       complain.
-- [ ] `ktunnel status`: what is running in this namespace and what is
-      tunnelled — **M**
-- [ ] Config file for repeated setups — **M**
 - [x] `--server-memory-limit` help text said "CPU Limit in mega-bytes" — **S**
 - [ ] Automated coverage for the pod-rename reconnect path, manual today — **S**
-- [ ] `freePort` in the client tests races: it closes its listener before
-      returning the port, so a parallel test can claim it and the suite
-      fails with `address already in use` — **S**
 - [ ] Deprecated wrappers for the `pkg/k8s` signatures v2.4.0 changed, if
       anyone imports ktunnel as a library — **S**
-- [ ] Codespaces / remote-dev-container guidance — **S** · #81
+- [ ] Confirm #164 on a cluster whose `ip_unprivileged_port_start` is the
+      kernel's 1024 — EKS or GKE, not kind — **S** · #164
+- [ ] Integration waits should end when ktunnel does: on 2026-09-01
+      `inject` exited fatally in its first second and `awaitSidecar` went
+      on polling for the full five minutes — **S**
+- [ ] Fold what is left of TODO.md into this page and delete it — it
+      predates v2.0 and still lists autocompletion as open — **S**
 
 ---
 
@@ -255,6 +323,19 @@ Not tied to a release; pick up whenever.
 
 All verified and closed: #96, #171, #115, #120, #94 and #123 against v2.2.0,
 #118 against v2.3.0, and #166, #80, #70 and #69 against v2.4.0.
+
+Sweep of 2026-12-05 — no new issues since the 2026-08-31 sweep; these are
+the open ones the releases since have answered:
+
+- [ ] **#134** — the catalogue of everything confusing about the tool. A
+      second user, who hit the first failure in it on kind, reports v2.5.0
+      "working reliably". Close against v2.5.0.
+- [ ] **#87** — OpenShift rejects `RunAsUser`: fixed in v2.5.0, unconfirmed
+      on OCP. Close with a pointer to v2.5.0; reopen on a report.
+- [x] **#76** — completion: closed by the commit that landed it.
+- [ ] **#42** — web UI: decided under *Not planned*. Close as won't-fix.
+- [ ] **PR #133** — exit when every tunnel closes: superseded by
+      `--exit-on-disconnect` in v2.1, and conflicting. Close with thanks.
 
 - [x] **#118** — custom requests/limits: the four `--server-cpu-*` /
       `--server-memory-*` flags exist. The second half of the report, values
