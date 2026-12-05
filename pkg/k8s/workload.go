@@ -12,6 +12,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	apiv1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/retry"
 )
 
 // WorkloadKind is what `inject` was pointed at.
@@ -106,10 +107,46 @@ func (k *KubeService) getWorkload(ctx context.Context, kind WorkloadKind, namesp
 	}
 }
 
-// update writes the workload back, having had its pod template changed, and
-// returns the object the API server accepted -- which is what the rollout wait
-// then observes.
-func (k *KubeService) update(ctx context.Context, w *workload, verb string) (*workload, error) {
+// update applies change to the workload's pod template and writes it back,
+// returning the object the API server accepted -- which is what the rollout
+// wait then observes.
+//
+// A write the API server refuses as stale is re-read and changed again,
+// because a stale write here is the ordinary case rather than contention. The
+// controller that owns the workload writes its status the moment it sees a
+// new object and on every step of a rollout, and each of those writes bumps
+// resourceVersion: `kubectl apply` and then `ktunnel inject` races the first,
+// and Ctrl+C mid-rollout races the rest -- a lost race there left the sidecar
+// behind in a workload ktunnel does not own. change is a function of the
+// spec, so it applies to the fresher object just as well, and it must be
+// idempotent, since it can meet an object another writer already changed the
+// same way. retry.DefaultRetry bounds the attempts; past it, a conflict
+// reaches the user with apiError's explanation.
+func (k *KubeService) update(ctx context.Context, w *workload, verb string, change func(*workload)) (*workload, error) {
+	var written *workload
+	current := w
+	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		if current == nil {
+			fresh, err := k.getWorkload(ctx, w.kind, w.namespace, w.name)
+			if err != nil {
+				return err
+			}
+			current = fresh
+		}
+		change(current)
+		var err error
+		written, err = k.write(ctx, current, verb)
+		current = nil
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return written, nil
+}
+
+// write is a single attempt at update: the object as it stands, no retry.
+func (k *KubeService) write(ctx context.Context, w *workload, verb string) (*workload, error) {
 	opts := metav1.UpdateOptions{}
 	switch w.kind {
 	case KindStatefulSet:

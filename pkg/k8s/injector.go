@@ -29,8 +29,11 @@ func (k *KubeService) injectToWorkload(w *workload, c *apiv1.Container, image st
 		watchWorkloadReady(w, readyChan)
 		return true, nil
 	}
-	w.podSpec.Containers = append(w.podSpec.Containers, *c)
-	updated, err := k.update(context.Background(), w, "add the ktunnel container to")
+	updated, err := k.update(context.Background(), w, "add the ktunnel container to", func(w *workload) {
+		if !hasSidecar(*w.podSpec, image) {
+			w.podSpec.Containers = append(w.podSpec.Containers, *c)
+		}
+	})
 	if err != nil {
 		return false, err
 	}
@@ -142,11 +145,12 @@ func (k *KubeService) RemoveSidecar(namespace, objectName *string, kind Workload
 		}
 		return true, nil
 	}
-	_, err = removeFromSpec(w.podSpec, image)
-	if err != nil {
-		return false, err
-	}
-	updated, err := k.update(context.Background(), w, "remove the ktunnel container from")
+	updated, err := k.update(context.Background(), w, "remove the ktunnel container from", func(w *workload) {
+		if hasSidecar(*w.podSpec, image) {
+			// Cannot fail: hasSidecar just found the container it looks for.
+			_, _ = removeFromSpec(w.podSpec, image)
+		}
+	})
 	if err != nil {
 		return false, err
 	}

@@ -40,7 +40,18 @@ func appStatefulSet(name string, replicas int32, selector map[string]string) *ap
 // it too, since the rollout wait polls those.
 func statefulSetFixture(t *testing.T, objects ...runtime.Object) *KubeService {
 	t.Helper()
-	fake := testclient.NewSimpleClientset(objects...)
+	return fixtureOn(t, testclient.NewSimpleClientset(objects...))
+}
+
+// fixtureOn is statefulSetFixture over a fake the test built itself, to put a
+// reactor in front of it.
+//
+// The reactor has to go on first. The package-level clients are shared with
+// rollout watches that earlier tests left polling, and from the moment this
+// installs the fake they read through it -- a reactor added afterwards is a
+// write to the fake's reactor chain under a concurrent reader.
+func fixtureOn(t *testing.T, fake *testclient.Clientset) *KubeService {
+	t.Helper()
 
 	clientMutex.Lock()
 	deploymentsClient = fake.AppsV1().Deployments("default")
