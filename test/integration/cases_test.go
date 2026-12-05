@@ -204,10 +204,18 @@ func TestInjectStatefulSetTunnelsEveryOrdinal(t *testing.T) {
 
 	pods := awaitSidecar(t, cs, "owl.example/app="+name, image(t), 2, 5*time.Minute)
 
+	// A ready sidecar is not yet a tunnel. The server binds the tunnelled
+	// port when ktunnel's client sends InitTunnel, which follows the rollout,
+	// the port-forward and the gRPC handshake -- so a probe sent the moment
+	// the pods are ready can beat it and be refused. On 2026-09-01 one did,
+	// by eight milliseconds. The question here is whether each ordinal
+	// reaches the host through its own sidecar, not how soon, so ask until
+	// it does or a minute is up.
+	probe := "for i in $(seq 1 30); do wget -q -O - --timeout=5 http://127.0.0.1:" + itoa(port) +
+		"/ && exit 0; sleep 2; done; echo PROBE-FAILED"
 	for _, pod := range pods {
 		out, err := exec.Command("kubectl", "--context", testContext(t), "exec", pod, "-n", namespace,
-			"-c", "app", "--", "sh", "-c",
-			"wget -q -O - --timeout=20 http://127.0.0.1:"+itoa(port)+"/ || echo PROBE-FAILED").CombinedOutput()
+			"-c", "app", "--", "sh", "-c", probe).CombinedOutput()
 		if err != nil {
 			t.Fatalf("probing %s: %v\n%s", pod, err, out)
 		}

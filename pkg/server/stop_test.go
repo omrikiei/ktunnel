@@ -141,16 +141,26 @@ func TestRunServer_StopsWhenItsContextIsCancelled(t *testing.T) {
 
 	// The client's side of the same fact: a stopped server ends the streams
 	// it was serving, which is how a client learns to reconnect at all.
-	streamEnded := make(chan error, 1)
+	//
+	// Messages can arrive before the end, and they are not the server
+	// carrying data after it stopped. awaitListener proved the tunnelled port
+	// was up by connecting to it, which is a session, and the server reports
+	// that session -- opened, then closed -- down this stream. Whether those
+	// reports leave before cancel() is a race: it failed this test on the
+	// Windows runner, and a sleep before cancel() fails it everywhere. What a
+	// stopped server owes the client is the end of the stream, so drain until
+	// it comes; a stream that never ends still times out below.
+	streamEnded := make(chan struct{})
 	go func() {
-		_, err := stream.Recv()
-		streamEnded <- err
+		defer close(streamEnded)
+		for {
+			if _, err := stream.Recv(); err != nil {
+				return
+			}
+		}
 	}()
 	select {
-	case err := <-streamEnded:
-		if err == nil {
-			t.Fatal("the tunnel stream was still carrying data after the server was stopped")
-		}
+	case <-streamEnded:
 	case <-time.After(10 * time.Second):
 		t.Fatal("the tunnel stream outlived the server that was serving it; the client is left holding a tunnel to a server that is gone, which is the #114 zombie")
 	}
