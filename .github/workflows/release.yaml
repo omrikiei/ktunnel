@@ -72,10 +72,12 @@ jobs:
         uses: actions/checkout@v4
 
       # The server image is what `ktunnel expose` deploys into the cluster, and
-      # its tag is derived from the version string in cmd/root.go. If this job
-      # only ran on tags we would not find out it was broken until after a
-      # release was already published, so it also runs on master and on PRs
-      # (build only, no push).
+      # its tag is derived from the binary's version string. The build passes
+      # the metadata-action version as VERSION so release, edge and PR images
+      # do not all report the literal in cmd/root.go. If this job only ran on
+      # tags we would not find out it was broken until after a release was
+      # already published, so it also runs on master and on PRs (build only,
+      # no push).
       - name: Detect Docker Hub credentials
         id: dockerhub
         env:
@@ -145,6 +147,8 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

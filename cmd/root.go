@@ -9,10 +9,10 @@ import (
 	"github.com/spf13/cobra/doc"
 )
 
-// version is the ktunnel version. It is overridden at build time by
-// goreleaser via -ldflags "-X github.com/omrikiei/ktunnel/cmd.version=...",
-// so that the binary, the git tag and the default --server-image tag
-// always agree. The literal here is only used for local builds.
+// version is the ktunnel version. GoReleaser and the container build override
+// it via -ldflags "-X github.com/omrikiei/ktunnel/cmd.version=...", so that
+// the binary, the image tag and the default --server-image tag stay aligned.
+// The literal here is only used for local builds.
 var version = "2.6.0"
 
 var port int

@@ -1,4 +1,5 @@
 FROM golang:1.27-alpine AS builder
+ARG VERSION=dev
 ENV GO111MODULE=on
 RUN apk update && \
     apk add upx
@@ -9,7 +10,10 @@ COPY go.sum /build
 RUN go mod download
 
 COPY . /build
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o="ktunnel" && \
+RUN version="${VERSION#v}" && \
+    CGO_ENABLED=0 GOOS=linux go build \
+      -ldflags="-s -w -X github.com/omrikiei/ktunnel/cmd.version=${version}" \
+      -o="ktunnel" && \
     upx ktunnel
 
 FROM scratch

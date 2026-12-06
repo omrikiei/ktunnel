@@ -193,7 +193,7 @@ func addInjectFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVarP(&ServerHostOverride, "server-host-override", "o", "", "Server name use to verify the hostname returned by the TLS handshake")
 	cmd.Flags().StringVarP(&Namespace, "namespace", "n", "", namespaceFlagUsage)
 	cmd.Flags().StringVar(&KubeContext, "context", "", "Kubernetes Context")
-	cmd.Flags().StringVarP(&ServerImage, "server-image", "i", fmt.Sprintf("%s:v%s", k8s.Image, version), "Ktunnel server image to use")
+	cmd.Flags().StringVarP(&ServerImage, "server-image", "i", defaultServerImage(), "Ktunnel server image to use")
 	cmd.Flags().StringVar(&CertFile, "cert", "", "TLS certificate file")
 	cmd.Flags().StringVar(&KeyFile, "key", "", "TLS key file")
 	cmd.Flags().BoolVarP(&eject, "eject", "e", true, "Eject the sidecar when finished")

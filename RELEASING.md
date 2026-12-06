@@ -101,9 +101,11 @@ add it as `CODECOV_TOKEN`.
 
 ### 1. Set the version
 
-The version is stamped into the binary from the git tag via ldflags, so
+The version is stamped into release and container binaries via ldflags, so
 there is nothing to edit. The literal in `cmd/root.go` is only used for
-local `go build`.
+local `go build`; a bare `docker build` stamps `dev` through the Dockerfile's
+`VERSION` build argument. The release workflow passes the image version from
+`docker/metadata-action`, and strips the leading `v` for the Go variable.
 
 This matters more than it looks: the default `--server-image` tag is
 derived from the version string. Tagging `v2.1.0` makes every `ktunnel
