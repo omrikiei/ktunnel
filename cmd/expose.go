@@ -330,6 +330,22 @@ func cleanupCreated(tracker *k8s.ResourceTracker) {
 	}
 }
 
+// defaultServerImage maps the binary version to a tag published by the release
+// workflow. Release versions get their conventional v prefix; edge and
+// metadata-action SHA tags already have their complete image tag. An unstamped
+// development image uses latest rather than a nonexistent vdev tag.
+func defaultServerImage() string {
+	imageTag := version
+	switch {
+	case version == "dev":
+		imageTag = "latest"
+	case version == "edge" || strings.HasPrefix(version, "sha-"):
+	default:
+		imageTag = "v" + strings.TrimPrefix(version, "v")
+	}
+	return fmt.Sprintf("%s:%s", k8s.Image, imageTag)
+}
+
 func init() {
 	exposeCmd.PreRunE = noteDeprecatedTLS
 	exposeCmd.Flags().StringVarP(&CaFile, "ca-file", "c", "", "TLS cert auth file")
@@ -337,7 +353,7 @@ func init() {
 	exposeCmd.Flags().StringVarP(&ServerHostOverride, "server-host-override", "o", "", "Server name use to verify the hostname returned by the TLS handshake")
 	exposeCmd.Flags().StringVarP(&Namespace, "namespace", "n", "", namespaceFlagUsage)
 	exposeCmd.Flags().StringVar(&KubeContext, "context", "", "Kubernetes Context")
-	exposeCmd.Flags().StringVarP(&ServerImage, "server-image", "i", fmt.Sprintf("%s:v%s", k8s.Image, version), "Ktunnel server image to use")
+	exposeCmd.Flags().StringVarP(&ServerImage, "server-image", "i", defaultServerImage(), "Ktunnel server image to use")
 	exposeCmd.Flags().StringVar(&CertFile, "cert", "", "TLS certificate file")
 	exposeCmd.Flags().StringVar(&KeyFile, "key", "", "TLS key file")
 	exposeCmd.Flags().StringVar(&ServiceType, "service-type", "ClusterIP", "exposed service type (ClusterIP, NodePort, LoadBalancer or ExternalName)")
