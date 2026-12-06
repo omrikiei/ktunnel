@@ -212,13 +212,14 @@ regression. Confirmation needs a cluster whose default is the kernel's
 
 ---
 
-## v2.6 — Beyond single-replica Deployments · ship what's done
+## v2.6 — Beyond single-replica Deployments · **shipped**
 
-**Why this is the whole release.** The StatefulSet work landed on
-2026-09-01 and shell completion on 2026-09-19, and neither has shipped:
-master's CI has been red since the StatefulSet commit, on two jobs. A
+**Why that was the whole release.** The StatefulSet work landed on
+2026-09-01 and shell completion on 2026-09-19, and neither had shipped:
+master's CI had been red since the StatefulSet commit, on two jobs. A
 feature on an unreleased branch behind a failing suite does nothing for
-anyone. Nothing new goes into v2.6 — it ships when the suite is green.
+anyone, so nothing new went into v2.6 — it shipped when the suite was
+green.
 
 - [x] `ktunnel inject statefulset` — **M** · #91
       <br>Same injection into a pod template a different controller owns.
@@ -240,8 +241,8 @@ anyone. Nothing new goes into v2.6 — it ships when the suite is green.
 - [x] Windows: `TestRunServer_StopsWhenItsContextIsCancelled` fails — **S**
       <br>The test, not the server: the "data after stop" was the close
       report for the connection the test's own readiness check had made.
-- [ ] Merge the grpc 1.83.1 bump — **S** · #176
-- [ ] Tag v2.6.0; close #76 and #91 against it — **S**
+- [x] Merge the grpc 1.83.1 bump — **S** · #176
+- [x] Tag v2.6.0 — **S**
 
 ---
 
@@ -327,14 +328,14 @@ All verified and closed: #96, #171, #115, #120, #94 and #123 against v2.2.0,
 Sweep of 2026-12-05 — no new issues since the 2026-08-31 sweep; these are
 the open ones the releases since have answered:
 
-- [ ] **#134** — the catalogue of everything confusing about the tool. A
+- [x] **#134** — the catalogue of everything confusing about the tool. A
       second user, who hit the first failure in it on kind, reports v2.5.0
       "working reliably". Close against v2.5.0.
-- [ ] **#87** — OpenShift rejects `RunAsUser`: fixed in v2.5.0, unconfirmed
+- [x] **#87** — OpenShift rejects `RunAsUser`: fixed in v2.5.0, unconfirmed
       on OCP. Close with a pointer to v2.5.0; reopen on a report.
 - [x] **#76** — completion: closed by the commit that landed it.
-- [ ] **#42** — web UI: decided under *Not planned*. Close as won't-fix.
-- [ ] **PR #133** — exit when every tunnel closes: superseded by
+- [x] **#42** — web UI: decided under *Not planned*. Close as won't-fix.
+- [x] **PR #133** — exit when every tunnel closes: superseded by
       `--exit-on-disconnect` in v2.1, and conflicting. Close with thanks.
 
 - [x] **#118** — custom requests/limits: the four `--server-cpu-*` /

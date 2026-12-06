@@ -1,5 +1,62 @@
 # Changelog
 
+## v2.6.0
+
+### Added
+
+- **`ktunnel inject statefulset`.** ([#91]) An application declared as a
+  StatefulSet could not be tunnelled into at all: `inject` only understood
+  Deployments, and answered `deployments.apps "owl-app" not found`.
+
+  ```sh
+  ktunnel inject statefulset owl-app 9003
+  ```
+
+  Every ordinal is injected and every ordinal is tunnelled, and local ports
+  follow ordinals: with `--port 28688`, `owl-app-0` is on 28688 and
+  `owl-app-1` on 28689, and that survives reconnects. A StatefulSet whose
+  pods will not restart when its template changes — `OnDelete`, or a
+  rolling update with a partition — is reported before anything is
+  patched.
+
+  This subcommand needs `get` and `update` on `statefulsets`; see
+  [docs/rbac.yaml](docs/rbac.yaml). Nothing else does, so a Role without
+  that rule keeps working for everything else.
+
+- **Shell completion that knows your cluster.** ([#76])
+  `ktunnel completion bash|zsh|fish|powershell` prints the script.
+  `--context` completes from your kubeconfig, `--namespace` from the
+  cluster, and `inject deployment` / `inject statefulset` complete object
+  names in the namespace those flags resolve to. Every cluster read gives
+  up after three seconds and completes to nothing, rather than printing an
+  error into the line you are typing.
+
+### Fixed
+
+- **`inject` and its cleanup on exit no longer fail when the workload's
+  controller writes to it at the same moment.** ktunnel read the workload
+  and wrote it back once. A status write by the Deployment or StatefulSet
+  controller in between — which happens right after `kubectl apply`, and on
+  every step of a rollout — failed the run with:
+
+  ```
+  ... changed while ktunnel was updating it ... the object has been modified
+  ```
+
+  On exit, that left the ktunnel container behind in your workload. Both
+  paths now re-read the object and retry, a bounded number of times.
+
+  If an earlier release left a sidecar behind this way, running the same
+  `ktunnel inject` again and exiting it cleanly removes it.
+
+- The README's Security section still described the tunnel as
+  unauthenticated with `--tls` unavailable, which has not been true since
+  v2.4.0.
+
+### Changed
+
+- gRPC 1.83.1. ([#176])
+
 ## v2.5.0
 
 ### Fixed
@@ -770,6 +827,7 @@ planned for v2.1.
 [#25]: https://github.com/omrikiei/ktunnel/issues/25
 [#66]: https://github.com/omrikiei/ktunnel/issues/66
 [#69]: https://github.com/omrikiei/ktunnel/issues/69
+[#76]: https://github.com/omrikiei/ktunnel/issues/76
 [#70]: https://github.com/omrikiei/ktunnel/issues/70
 [#80]: https://github.com/omrikiei/ktunnel/issues/80
 [#87]: https://github.com/omrikiei/ktunnel/issues/87
@@ -790,6 +848,7 @@ planned for v2.1.
 [#164]: https://github.com/omrikiei/ktunnel/issues/164
 [#166]: https://github.com/omrikiei/ktunnel/issues/166
 [#171]: https://github.com/omrikiei/ktunnel/issues/171
+[#176]: https://github.com/omrikiei/ktunnel/pull/176
 [dp]: https://github.com/doctorpangloss
 [id]: https://github.com/idsulik
 
